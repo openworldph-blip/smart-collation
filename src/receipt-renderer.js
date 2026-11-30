@@ -4,8 +4,8 @@ import {wrapText} from './report-renderer.js';
 import {bmpDataURL} from './bmp.js';
 export function receiptFilename(date,format,page=0){const d=new Date(date+'T12:00:00');return `${d.getDate()}${d.toLocaleDateString('en-US',{month:'short'}).toLowerCase()}marketsum${page?'-'+(page+1):''}.${format}`;}
 export function receiptSources(state,lines){const groups=marketGroups(state,lines);return [...sorted(state.sources),{id:'',name:'Unassigned source'}].map(source=>({...source,rows:groups.filter(r=>(r.sourceId||'')===source.id).sort((a,b)=>a.name.localeCompare(b.name))})).filter(s=>s.rows.length);}
-export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null){
- const dt=new Date(date+'T12:00:00'),day=dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),label='Del. Date: '+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null,puppies=null){
+ const dt=new Date(date+'T12:00:00'),day=dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),label=(format==='bmp'?'':'Del. Date: ')+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
  const headers=[{center:true,text:day},{center:true,text:label}];
  const bmp=format==='bmp',W=bmp?528:384,margin=bmp?16:12,step=bmp?30:24,font=bmp?24:18,heading=bmp?25:20,maxHeight=bmp?748:11500;
  const measure=document.createElement('canvas').getContext('2d');const pages=[];let page=[],height=bmp?258:16,source=null,inNotes=false;
@@ -15,12 +15,12 @@ export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null)
  function finish(){
   if(!page.length)return;const canvas=document.createElement('canvas');canvas.width=W;canvas.height=bmp?792:height+12;
   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle='black';ctx.textBaseline='top';let y=bmp&&pages.length===0?258:12;
-  if(bmp&&pages.length===0)drawDogHeader(ctx,date,gymQR);
+  if(bmp&&pages.length===0)drawDogHeader(ctx,date,gymQR,puppies);
   for(const c of page){if(c.rule){ctx.fillRect(margin,y+4,W-margin*2,2);y+=10;continue;}setFont(ctx,c);ctx.textAlign=c.center?'center':'left';ctx.fillText(c.text,c.center?W/2:margin+(bmp&&c.source?28:0),y);if(bmp&&c.source)drawPaw(ctx,margin,y+3,.8);if(c.source)ctx.fillRect(margin,y+heading+1,bmp?W-margin*2:Math.min(W-margin*2,ctx.measureText(c.text).width),1);if(bmp&&c.notesHeading)drawPaw(ctx,W-margin-22,y+3,.8);y+=step;}
   pages.push({name:receiptFilename(date,format,pages.length),url:bmp?bmpDataURL(canvas):canvas.toDataURL('image/jpeg',.98)});page=[];height=16;
  }
  function repeat(c){for(const text of textLines(c))add({...c,text});}
- function nextPage(){finish();headers.forEach(repeat);if(inNotes)repeat({notesHeading:true,text:'ADDITIONAL NOTES (CONT.)'});else if(source)repeat({source:true,text:source.name.toUpperCase()});}
+ function nextPage(){finish();headers.forEach(repeat);if(inNotes)repeat({notesHeading:true,text:'NOTES (CONT.)'});else if(source)repeat({source:true,text:source.name.toUpperCase()});}
  if(!bmp)headers.forEach(repeat);
  for(const group of receiptSources(state,lines)){
   const title={source:true,text:group.name.toUpperCase()},titleRows=textLines(title);
@@ -34,7 +34,7 @@ export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null)
   source=null;
   // Keep the divider, heading and first notes line on the same page.
   if(height+10+step*2>maxHeight)nextPage();
-  add({rule:true});add({notesHeading:true,text:'ADDITIONAL NOTES'});inNotes=true;
+  add({rule:true});add({notesHeading:true,text:'NOTES'});inNotes=true;
   for(const text of rows){if(height+step>maxHeight)nextPage();add({text});}
  }
  finish();return pages;
@@ -45,17 +45,14 @@ function drawPaw(ctx,x,y,scale=1){
  ctx.fill(new Path2D('M1 5a2 3 0 1 0 4 0a2 3 0 1 0-4 0M7 2a2 3 0 1 0 4 0a2 3 0 1 0-4 0M13 3a2 3 0 1 0 4 0a2 3 0 1 0-4 0M18 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M5 15C5 10 9 8 12 8S20 12 19 16Q18 20 12 18Q5 21 5 15Z'));
  ctx.restore();
 }
-function drawDogHeader(ctx,date,gymQR){
+function drawDogHeader(ctx,date,gymQR,puppies){
  const d=new Date(date+'T12:00:00');ctx.save();ctx.fillStyle='black';ctx.strokeStyle='black';ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';ctx.textAlign='left';ctx.textBaseline='alphabetic';
  function text(s,x,y,font){ctx.font=font;ctx.fillText(s,x,y);}
- text(d.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),22,58,'bold 29px Trebuchet MS,Arial');
- text(`${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()}`,22,95,'bold 40px Trebuchet MS,Arial');
- text(String(d.getFullYear()),22,126,'26px Trebuchet MS,Arial');text('Del. Date',22,163,'18px Trebuchet MS,Arial');text('If lost, call:',22,198,'15px Trebuchet MS,Arial');text('09171559550',22,222,'bold 23px Trebuchet MS,Arial');
- ctx.fill(new Path2D('M203 126C186 117 178 138 190 159L204 148ZM237 126C254 117 262 138 250 159L236 148Z'));
- const head=new Path2D('M199 137Q200 119 220 121Q240 119 241 138L239 155Q234 172 220 172Q206 172 201 155Z');ctx.fillStyle='white';ctx.fill(head);ctx.stroke(head);ctx.fillStyle='black';
- ctx.fill(new Path2D('M209.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M227.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M216 153Q220 149 224 153L220 157Z'));
- ctx.stroke(new Path2D('M220 157v4m-6-1q6 8 12 0'));
-
+ text(d.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),22,49,'bold 29px Trebuchet MS,Arial');
+ text(`${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()}`,22,87,'bold 40px Trebuchet MS,Arial');
+ text(String(d.getFullYear()),22,115,'26px Trebuchet MS,Arial');
+ if(puppies){ctx.imageSmoothingEnabled=true;ctx.drawImage(puppies,22,130,230,62);}
+ text('If lost, call:',22,208,'15px Trebuchet MS,Arial');text('09171559550',22,233,'bold 23px Trebuchet MS,Arial');
  // White quiet zone around the QR is kept free of ornaments.
  ctx.fillStyle='white';ctx.fillRect(274,4,240,240);ctx.fillStyle='black';
  if(gymQR){const ratio=Math.min(212/gymQR.width,212/gymQR.height),w=gymQR.width*ratio,h=gymQR.height*ratio;ctx.imageSmoothingEnabled=false;ctx.drawImage(gymQR,288+(212-w)/2,18+(212-h)/2,w,h);}
