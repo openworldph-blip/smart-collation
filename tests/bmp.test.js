@@ -1,4 +1,5 @@
 import test from 'node:test';
+globalThis.Path2D??=class {};
 import assert from 'node:assert/strict';
 import {encodeBMP} from '../src/bmp.js';
 import {receiptFilename,receiptImages} from '../src/receipt-renderer.js';
@@ -15,7 +16,7 @@ test('BMP is a genuine uncompressed bottom-up image with padded rows',()=>{
 
 test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purchasing data',()=>{
  const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],rects=[],canvas={width:0,height:0};canvas.getContext=()=>({measureText:t=>({width:String(t).length*12}),fillRect:(...r)=>rects.push(r),fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,rects,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,rects});return canvas;}};
+ globalThis.document={createElement:()=>{const text=[],rects=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect:(...r)=>rects.push(r),fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,rects,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,rects});return canvas;}};
  try{
   const lines=Array.from({length:20},(_,i)=>({branchId:seed.branches[0].id,itemId:'note-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
   const before=JSON.stringify({seed,lines}),notes='First reminder\r\n\r\nSecond reminder\n'+'Z'.repeat(2000);
@@ -40,11 +41,24 @@ test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purc
 });
 test('X3 pages repeat date/source, fit screen and retain every item',()=>{
  const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],canvas={width:0,height:0};canvas.getContext=()=>({measureText:t=>({width:String(t).length*12}),fillRect(){},fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});return canvas;}};
+ globalThis.document={createElement:()=>{const text=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect(){},fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});return canvas;}};
  try{
  const lines=Array.from({length:80},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
  const images=receiptImages(seed,lines,'2026-11-23','bmp');assert(images.length>1);
  assert.equal(pages.flatMap(p=>p.text).filter(c=>/Item \d+$/.test(c.t)).length,80);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(p.text.some(c=>c.t.startsWith('Del. Date:')));assert(p.text.every(c=>c.y<760));}
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(p.text.some(c=>c.t.startsWith('Del. Date')));assert(p.text.every(c=>c.y<760));}
+ }finally{globalThis.document=original;}
+});
+
+test('private gym QR occupies the first-page quiet zone and never enters JPGs',()=>{
+ const original=globalThis.document,pages=[],qr={width:640,height:640};
+ globalThis.document={createElement:()=>{const text=[],draws=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},fillRect(){},measureText:t=>({width:String(t).length*12}),fillText:(t,x,y)=>text.push({t,x,y}),drawImage:(...args)=>draws.push(args),getImageData(){pages.push({text,draws});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,draws});return canvas;}};
+ try{
+  const lines=Array.from({length:60},(_,i)=>({branchId:seed.branches[0].id,itemId:'qr-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
+  const images=receiptImages(seed,lines,'2026-11-23','bmp','Reminder',qr);
+  assert(images.length>1);assert.deepEqual(pages[0].draws,[[qr,288,26,212,212]]);
+  assert(pages[0].text.some(c=>c.t==='PAWSITIVE PLANS'));assert(pages[0].text.some(c=>c.t==='GYM CHECK-IN'));
+  assert(pages.slice(1).every(p=>!p.draws.length));
+  assert.deepEqual(receiptImages(seed,lines,'2026-11-23','jpg','',qr),receiptImages(seed,lines,'2026-11-23','jpg'));
  }finally{globalThis.document=original;}
 });
