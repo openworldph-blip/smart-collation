@@ -50,7 +50,7 @@ function drawDogHeader(ctx,date,gymQR){
  function text(s,x,y,font){ctx.font=font;ctx.fillText(s,x,y);}
  text(d.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),22,58,'bold 29px Trebuchet MS,Arial');
  text(`${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()}`,22,95,'bold 40px Trebuchet MS,Arial');
- text(String(d.getFullYear()),22,126,'26px Trebuchet MS,Arial');text('Del. Date',22,163,'18px Trebuchet MS,Arial');
+ text(String(d.getFullYear()),22,126,'26px Trebuchet MS,Arial');text('Del. Date',22,163,'18px Trebuchet MS,Arial');text('If lost, call: 09171559550',22,180,'12px Trebuchet MS,Arial');
  ctx.fill(new Path2D('M203 126C186 117 178 138 190 159L204 148ZM237 126C254 117 262 138 250 159L236 148Z'));
  const head=new Path2D('M199 137Q200 119 220 121Q240 119 241 138L239 155Q234 172 220 172Q206 172 201 155Z');ctx.fillStyle='white';ctx.fill(head);ctx.stroke(head);ctx.fillStyle='black';
  ctx.fill(new Path2D('M209.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M227.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M216 153Q220 149 224 153L220 157Z'));
