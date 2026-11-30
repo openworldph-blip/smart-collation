@@ -8,13 +8,13 @@ export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null)
  const dt=new Date(date+'T12:00:00'),day=dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),label='Del. Date: '+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
  const headers=[{center:true,text:day},{center:true,text:label}];
  const bmp=format==='bmp',W=bmp?528:384,margin=bmp?16:12,step=bmp?30:24,font=bmp?24:18,heading=bmp?25:20,maxHeight=bmp?748:11500;
- const measure=document.createElement('canvas').getContext('2d');const pages=[];let page=[],height=bmp?292:16,source=null,inNotes=false;
+ const measure=document.createElement('canvas').getContext('2d');const pages=[];let page=[],height=bmp?258:16,source=null,inNotes=false;
  function setFont(ctx,c){ctx.font=c.source||c.center||c.notesHeading?`bold ${heading}px ${bmp?'Trebuchet MS,Arial':'Arial'}`:`${font}px ${bmp?'Trebuchet MS,Arial':'Arial'}`;}
  function textLines(c){setFont(measure,c);return wrapText(measure,c.text??((c.total?c.total+' \u2014 ':'')+c.name),W-margin*2-(bmp&&c.source?28:0));}
  function add(c){page.push(c);height+=c.rule?10:step;}
  function finish(){
   if(!page.length)return;const canvas=document.createElement('canvas');canvas.width=W;canvas.height=bmp?792:height+12;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle='black';ctx.textBaseline='top';let y=bmp&&pages.length===0?292:12;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle='black';ctx.textBaseline='top';let y=bmp&&pages.length===0?258:12;
   if(bmp&&pages.length===0)drawDogHeader(ctx,date,gymQR);
   for(const c of page){if(c.rule){ctx.fillRect(margin,y+4,W-margin*2,2);y+=10;continue;}setFont(ctx,c);ctx.textAlign=c.center?'center':'left';ctx.fillText(c.text,c.center?W/2:margin+(bmp&&c.source?28:0),y);if(bmp&&c.source)drawPaw(ctx,margin,y+3,.8);if(c.source)ctx.fillRect(margin,y+heading+1,bmp?W-margin*2:Math.min(W-margin*2,ctx.measureText(c.text).width),1);if(bmp&&c.notesHeading)drawPaw(ctx,W-margin-22,y+3,.8);y+=step;}
   pages.push({name:receiptFilename(date,format,pages.length),url:bmp?bmpDataURL(canvas):canvas.toDataURL('image/jpeg',.98)});page=[];height=16;
@@ -54,11 +54,11 @@ function drawDogHeader(ctx,date,gymQR){
  ctx.fill(new Path2D('M203 126C186 117 178 138 190 159L204 148ZM237 126C254 117 262 138 250 159L236 148Z'));
  const head=new Path2D('M199 137Q200 119 220 121Q240 119 241 138L239 155Q234 172 220 172Q206 172 201 155Z');ctx.fillStyle='white';ctx.fill(head);ctx.stroke(head);ctx.fillStyle='black';
  ctx.fill(new Path2D('M209.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M227.5 143a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M216 153Q220 149 224 153L220 157Z'));
- ctx.stroke(new Path2D('M220 157v4m-6-1q6 8 12 0'));ctx.fillRect(22,188,222,1);text('PAWSITIVE PLANS',22,220,'bold 15px Trebuchet MS,Arial');
- ctx.lineWidth=2;ctx.stroke(new Path2D('M27 238C20 229 15 240 23 242C15 248 25 254 29 246L47 246C51 254 61 248 53 242C61 240 56 229 49 238Z'));
+ ctx.stroke(new Path2D('M220 157v4m-6-1q6 8 12 0'));
+
  // White quiet zone around the QR is kept free of ornaments.
- ctx.fillStyle='white';ctx.fillRect(274,12,240,240);ctx.fillStyle='black';
- if(gymQR){const ratio=Math.min(212/gymQR.width,212/gymQR.height),w=gymQR.width*ratio,h=gymQR.height*ratio;ctx.imageSmoothingEnabled=false;ctx.drawImage(gymQR,288+(212-w)/2,26+(212-h)/2,w,h);}
- else{ctx.strokeStyle='black';ctx.lineWidth=1;ctx.strokeRect(288,26,212,212);ctx.textAlign='center';text('Choose your gym QR',394,121,'16px Trebuchet MS,Arial');text('in the Admin section',394,147,'16px Trebuchet MS,Arial');}
- ctx.textAlign='center';text('GYM CHECK-IN',394,260,'bold 16px Trebuchet MS,Arial');ctx.fillRect(22,280,484,2);ctx.restore();
+ ctx.fillStyle='white';ctx.fillRect(274,4,240,240);ctx.fillStyle='black';
+ if(gymQR){const ratio=Math.min(212/gymQR.width,212/gymQR.height),w=gymQR.width*ratio,h=gymQR.height*ratio;ctx.imageSmoothingEnabled=false;ctx.drawImage(gymQR,288+(212-w)/2,18+(212-h)/2,w,h);}
+ else{ctx.strokeStyle='black';ctx.lineWidth=1;ctx.strokeRect(288,18,212,212);ctx.textAlign='center';text('Choose your gym QR',394,121,'16px Trebuchet MS,Arial');text('in the Admin section',394,147,'16px Trebuchet MS,Arial');}
+ ctx.fillRect(22,246,484,2);ctx.restore();
 }

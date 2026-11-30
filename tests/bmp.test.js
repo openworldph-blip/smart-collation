@@ -56,8 +56,8 @@ test('private gym QR occupies the first-page quiet zone and never enters JPGs',(
  try{
   const lines=Array.from({length:60},(_,i)=>({branchId:seed.branches[0].id,itemId:'qr-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
   const images=receiptImages(seed,lines,'2026-11-23','bmp','Reminder',qr);
-  assert(images.length>1);assert.deepEqual(pages[0].draws,[[qr,288,26,212,212]]);
-  assert(pages[0].text.some(c=>c.t==='PAWSITIVE PLANS'));assert(pages[0].text.some(c=>c.t==='GYM CHECK-IN'));
+  assert(images.length>1);assert.deepEqual(pages[0].draws,[[qr,288,18,212,212]]);
+  assert(!pages[0].text.some(c=>c.t==='PAWSITIVE PLANS'||c.t==='GYM CHECK-IN'));assert.equal(pages[0].text.find(c=>c.t.includes('Item ')).y,288);
   assert(pages.slice(1).every(p=>!p.draws.length));
   assert.deepEqual(receiptImages(seed,lines,'2026-11-23','jpg','',qr),receiptImages(seed,lines,'2026-11-23','jpg'));
  }finally{globalThis.document=original;}
