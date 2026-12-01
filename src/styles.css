@@ -51,3 +51,5 @@
 .receipt-image{display:block;max-width:100%;width:384px;height:auto;border:1px solid #eee;margin-top:15px}
 
 .bmp-notes{margin:12px 0}.bmp-notes textarea{width:100%;min-height:120px;resize:vertical}.bmp-notes .section-heading{margin-top:8px;gap:12px}.bmp-notes small{color:var(--muted)}
+
+.x3-transfer-help{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:9px}.x3-transfer-help summary{cursor:pointer;font-weight:700}.x3-transfer-help p{margin-top:10px;font-size:13px}.x3-transfer-help a{color:var(--orange)}

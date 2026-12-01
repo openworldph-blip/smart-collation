@@ -47,7 +47,7 @@ The owner signs in as Admin and assigns passwords under **Branches**. Branch pas
 
 ## Storage and network behavior
 
-- No localStorage, sessionStorage, IndexedDB, service worker or installed app. Passwords, tokens and unsaved input exist only in page memory. The browser may keep its normal static-file cache.
+- Branch records and credentials are not stored in localStorage, sessionStorage or IndexedDB. Admin BMP Notes and the gym QR are the only device-local saved values. Passwords and tokens stay in page memory. There is no service worker or installed app; the browser may keep its normal static-file cache.
 - A small WebP mascot replaces the original large PNG for loading on phones.
 - Draft autosave waits five seconds after typing, then saves centrally. A visible save status and retry control expose failures. Submission waits for pending draft saves.
 - Reloading signs staff out. Saved server drafts return after login. If changes have not saved, the page warns before closing; they can be lost if the browser is forcibly closed or the phone shuts down.
@@ -82,3 +82,11 @@ All future dates are open automatically; today and earlier dates remain blocked 
 Market Summary omits its unit column. The new 58 mm receipt uses source headings, dotted guides, and item/total rows; separate unit groups are kept separate even though units are not printed. Save the 384-pixel JPEG for a 58 mm thermal printer app, or use the browser print action. Actual MP-210 hardware output is unverified.
 
 Admin request entry now has a searchable, alphabetically sorted master-item list.
+
+## X3 iPhone handoff
+
+The Admin BMP section has a Send to X3 action. It shares exactly one BMP file as sleep.bmp; normal downloads keep date-first filenames. The browser reports only a handoff, never a verified device update.
+
+public/x3-setup.html explains the one-time Apple Shortcuts setup. The proposed Shortcut uploads multipart field file to http://192.168.4.1/upload?path=%2F&overwrite=1, downloads /sleep.bmp with a cache-busting query, and compares Base64 encodings before showing success. The destination is the single root sleep.bmp, which CrossPoint prioritizes over sleep directories. No delete endpoints are used.
+
+The iPhone Shortcut is not installed by this web update. Native Shortcut setup, local-network permission, the installed CrossPoint API, and the first transfer/read-back must be verified on the user's iPhone and reader. Unit tests cover file handoff, filename and byte preservation, unsupported sharing, cancellation, and rejected sharing; they do not prove a physical-device transfer.
