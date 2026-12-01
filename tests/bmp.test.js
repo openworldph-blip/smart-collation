@@ -55,7 +55,7 @@ test('X3 pages repeat date/source, fit screen and retain every item',()=>{
  const lines=Array.from({length:80},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
  const images=receiptImages(seed,lines,'2026-11-23','bmp');assert(images.length>1);
  assert.equal(pages.flatMap(p=>p.text).filter(c=>/Item \d+$/.test(c.t)).length,80);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(p.text.some(c=>c.t.includes('2026')));assert(!p.text.some(c=>c.t.includes('Del. Date')));assert(p.text.every(c=>c.y<760));}
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(!p.text.some(c=>c.t.includes('2026')));assert(!p.text.some(c=>c.t.includes('Del. Date')));assert(p.text.every(c=>c.y<760));}
  }finally{globalThis.document=original;}
 });
 
@@ -65,7 +65,7 @@ test('private gym QR occupies the first-page quiet zone and never enters JPGs',(
  try{
   const lines=Array.from({length:60},(_,i)=>({branchId:seed.branches[0].id,itemId:'qr-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
   const images=receiptImages(seed,lines,'2026-11-23','bmp','Reminder',qr,puppies);
-  assert(images.length>1);assert.deepEqual(pages[0].draws,[[puppies,22,130,230,62],[qr,288,18,212,212]]);
+  assert(images.length>1);assert.deepEqual(pages[0].draws,[[puppies,18,105,248,248*62/230],[qr,288,18,212,212]]);
   assert(!pages[0].text.some(c=>c.t==='PAWSITIVE PLANS'||c.t==='GYM CHECK-IN'||c.t.includes('Del. Date')));assert.equal(pages[0].text.find(c=>c.t.includes('Item ')).y,288);
   assert(pages.slice(1).every(p=>!p.draws.length));
   assert.deepEqual(receiptImages(seed,lines,'2026-11-23','jpg','',qr,puppies),receiptImages(seed,lines,'2026-11-23','jpg'));

@@ -5,7 +5,7 @@ import {bmpDataURL} from './bmp.js';
 export function receiptFilename(date,format,page=0){const d=new Date(date+'T12:00:00');return `${d.getDate()}${d.toLocaleDateString('en-US',{month:'short'}).toLowerCase()}marketsum${page?'-'+(page+1):''}.${format}`;}
 export function receiptSources(state,lines){const groups=marketGroups(state,lines);return [...sorted(state.sources),{id:'',name:'Unassigned source'}].map(source=>({...source,rows:groups.filter(r=>(r.sourceId||'')===source.id).sort((a,b)=>a.name.localeCompare(b.name))})).filter(s=>s.rows.length);}
 export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null,puppies=null){
- const dt=new Date(date+'T12:00:00'),day=dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),label=(format==='bmp'?'':'Del. Date: ')+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ const dt=new Date(date+'T12:00:00'),day=dt.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),label=(format==='bmp'?'':'Del. Date: ')+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',...(format==='bmp'?{}:{year:'numeric'})});
  const headers=[{center:true,text:day},{center:true,text:label}];
  const bmp=format==='bmp',W=bmp?528:384,margin=bmp?16:12,step=bmp?30:24,font=bmp?24:18,heading=bmp?25:20,maxHeight=bmp?748:11500;
  const measure=document.createElement('canvas').getContext('2d');const pages=[];let page=[],height=bmp?258:16,source=null,inNotes=false;
@@ -50,9 +50,8 @@ function drawDogHeader(ctx,date,gymQR,puppies){
  function text(s,x,y,font){ctx.font=font;ctx.fillText(s,x,y);}
  text(d.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase(),22,49,'bold 29px Trebuchet MS,Arial');
  text(`${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()}`,22,87,'bold 40px Trebuchet MS,Arial');
- text(String(d.getFullYear()),22,115,'26px Trebuchet MS,Arial');
- if(puppies){ctx.imageSmoothingEnabled=true;ctx.drawImage(puppies,22,130,230,62);}
- text('If lost, call:',22,208,'15px Trebuchet MS,Arial');text('09171559550',22,233,'bold 23px Trebuchet MS,Arial');
+ if(puppies){ctx.imageSmoothingEnabled=true;ctx.drawImage(puppies,18,105,248,248*62/230);}
+ text('If lost, call:',22,199,'15px Trebuchet MS,Arial');text('09171559550',22,232,'bold 26px Trebuchet MS,Arial');
  // White quiet zone around the QR is kept free of ornaments.
  ctx.fillStyle='white';ctx.fillRect(274,4,240,240);ctx.fillStyle='black';
  if(gymQR){const ratio=Math.min(212/gymQR.width,212/gymQR.height),w=gymQR.width*ratio,h=gymQR.height*ratio;ctx.imageSmoothingEnabled=false;ctx.drawImage(gymQR,288+(212-w)/2,18+(212-h)/2,w,h);}

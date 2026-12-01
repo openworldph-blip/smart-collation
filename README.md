@@ -85,8 +85,6 @@ Admin request entry now has a searchable, alphabetically sorted master-item list
 
 ## X3 BMP downloads
 
-The Shortcut handoff and Send to X3 control have been removed. Admin BMP pages offer the ordinary date-first download and a Save sleep.bmp download of the same bytes. Always check the selected delivery date in the preview first. Downloading does not upload to or verify the reader. The reader file manager may require manual removal of the previous image. No phone Shortcut is required.
+The Send to X3 and Save sleep.bmp controls and reader-tool setup paragraph have been removed. BMP pages retain their ordinary date-first Save BMP, Share image and Open image actions. Transfer uses the reader file manager manually.
 
-A reader-hosted replacement page requires compatible CrossPoint plugin support; do not assume it exists on older firmware. No purchasing records, Notes layout, QR, or BMP rendering changed.
-
-The optional reader-tools/sleep-image plugin runs on CrossPoint File Manager (mount files). Install /plugins/sleep-image/ using the public ZIP and x3-setup.html guide. It validates app BMP dimensions, previews original pixel bytes, requires date confirmation, uploads to root sleep.bmp with overwrite, and compares every downloaded byte before success. No delete endpoints. Tests cover byte preservation, root destination, mismatch, invalid BMP and network failure. First physical plugin installation and sleep display must be checked on the reader.
+The approved BMP header omits the year on every page, enlarges the three puppies without stretching them, and enlarges the contact number. QR position and quiet zone, gray source/Notes bands, quantities and pagination are preserved. BMP remains 528 x 792, 24-bit uncompressed. The preview's QR decoded to the original payload. The optional reader tool remains archived in the source but has no link in the app.
