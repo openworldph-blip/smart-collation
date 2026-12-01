@@ -23,7 +23,7 @@ test('gray headers survive BMP encoding while text and QR pixels stay black and 
 
 test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purchasing data',()=>{
  const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],rects=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect:(...r)=>rects.push(r),fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,rects,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,rects});return canvas;}};
+ globalThis.document={createElement:()=>{const text=[],rects=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect:(...r)=>rects.push(r),fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},getImageData(){pages.push({text,rects,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,rects});return canvas;}};
  try{
   const lines=Array.from({length:20},(_,i)=>({branchId:seed.branches[0].id,itemId:'note-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
   const before=JSON.stringify({seed,lines}),notes='First reminder\r\n\r\nSecond reminder\n'+'Z'.repeat(2000);
@@ -32,12 +32,14 @@ test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purc
   assert.equal(start,1,'divider and heading move off a nearly full list page');
   const p=pages[start],divider=p.rects.find(r=>r[2]===496&&r[3]===2),heading=p.text.find(c=>c.t==='NOTES'),first=p.text.find(c=>c.t==='First reminder'),second=p.text.find(c=>c.t==='Second reminder');
   assert(divider);assert(divider[1]<heading.y&&heading.y<first.y);
-  assert(p.rects.some(r=>r[0]===16&&r[1]===heading.y-4&&r[2]===496&&r[3]===32),'Notes has a full-width shade band');
+  assert.equal(heading.color,'white');assert.equal(first.color,'black');
+  assert(pages.flatMap(p=>p.text).filter(c=>c.t==='NOTES (CONT.)'||c.t===seed.sources[0].name.toUpperCase()).every(c=>c.color==='white'),'source and continuation labels remain white');
+  assert(p.rects.some(r=>r[0]===16&&r[1]===heading.y-4&&r[2]===496&&r[3]===32),'Notes has a full-width band');
   assert.equal(first.y-heading.y,30);assert.equal(second.y-first.y,60,'blank line preserved');
   const all=pages.flatMap(p=>p.text);assert.equal(all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join(''),'Z'.repeat(2000));
   assert(pages.length>2);for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.every(c=>c.y+30<=792));}
   assert(pages.slice(start+1).every(p=>p.text.some(c=>c.t==='NOTES (CONT.)')));
-  assert(pages.slice(start+1).every(p=>p.rects.some(r=>r[2]===496&&r[3]===32)),'continuation Notes headers are shaded');
+  assert(pages.slice(start+1).every(p=>p.rects.some(r=>r[2]===496&&r[3]===32)),'continuation Notes headers have bands');
   assert(!pages.slice(start+1).some(p=>p.text.some(c=>c.t===seed.sources[0].name.toUpperCase())));
   const jpg=receiptImages(seed,lines,'2026-11-23','jpg',notes);
   assert.deepEqual(jpg,receiptImages(seed,lines,'2026-11-23','jpg'));
@@ -50,7 +52,7 @@ test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purc
 });
 test('X3 pages repeat date/source, fit screen and retain every item',()=>{
  const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect(){},fillText:(t,x,y)=>text.push({t,x,y}),getImageData(){pages.push({text,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});return canvas;}};
+ globalThis.document={createElement:()=>{const text=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect(){},fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},getImageData(){pages.push({text,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});return canvas;}};
  try{
  const lines=Array.from({length:80},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
  const images=receiptImages(seed,lines,'2026-11-23','bmp');assert(images.length>1);
@@ -61,7 +63,7 @@ test('X3 pages repeat date/source, fit screen and retain every item',()=>{
 
 test('private gym QR occupies the first-page quiet zone and never enters JPGs',()=>{
  const original=globalThis.document,pages=[],qr={width:640,height:640},puppies={width:230,height:62};
- globalThis.document={createElement:()=>{const text=[],draws=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},fillRect(){},measureText:t=>({width:String(t).length*12}),fillText:(t,x,y)=>text.push({t,x,y}),drawImage:(...args)=>draws.push(args),getImageData(){pages.push({text,draws});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,draws});return canvas;}};
+ globalThis.document={createElement:()=>{const text=[],draws=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},fillRect(){},measureText:t=>({width:String(t).length*12}),fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},drawImage:(...args)=>draws.push(args),getImageData(){pages.push({text,draws});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,draws});return canvas;}};
  try{
   const lines=Array.from({length:60},(_,i)=>({branchId:seed.branches[0].id,itemId:'qr-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
   const images=receiptImages(seed,lines,'2026-11-23','bmp','Reminder',qr,puppies);

@@ -87,4 +87,6 @@ Admin request entry now has a searchable, alphabetically sorted master-item list
 
 The Send to X3 and Save sleep.bmp controls and reader-tool setup paragraph have been removed. BMP pages retain their ordinary date-first Save BMP, Share image and Open image actions. Transfer uses the reader file manager manually.
 
-The approved BMP header omits the year on every page, enlarges the three puppies without stretching them, and enlarges the contact number. QR position and quiet zone, gray source/Notes bands, quantities and pagination are preserved. BMP remains 528 x 792, 24-bit uncompressed. The preview's QR decoded to the original payload. The optional reader tool remains archived in the source but has no link in the app.
+The approved BMP header omits the year on every page, enlarges the three puppies without stretching them, and enlarges the contact number. QR position and quiet zone, source/Notes bands, quantities and pagination are preserved. BMP remains 528 x 792, 24-bit uncompressed. The preview's QR decoded to the original payload. The optional reader tool remains archived in the source but has no link in the app.
+
+BMP source and Notes headers now use solid black bands with white text and paw icons, including continuation pages. The export uses only black and white pixels, avoiding grayscale dependence on the reader. The QR and header layout remain unchanged.
