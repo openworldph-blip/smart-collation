@@ -1,0 +1,8 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reader plugin isolated fixture</title><p>ISOLATED READER FIXTURE - no device connected</p><button id="fixture">Choose sample BMP</button><label><input id="mismatch" type="checkbox"> Simulate mismatch</label><div id="plugin"></div><script type="module">
+import {encodeBMP} from '../src/bmp.js';
+let stored; const originalFetch=window.fetch.bind(window);
+window.fetch=async(url,options)=>{if(url.startsWith('/upload?')){stored=await options.body.get('file').arrayBuffer();return new Response('uploaded');}if(url.startsWith('/download?')){const copy=stored.slice(0);if(document.querySelector('#mismatch').checked)new Uint8Array(copy)[100]^=255;return new Response(copy);}return originalFetch(url,options);};
+window.CrossPoint={registerPlugin:render=>render(document.querySelector('#plugin'))};
+const script=document.createElement('script');script.src='../reader-tools/sleep-image/plugin.js';document.body.append(script);
+document.querySelector('#fixture').onclick=()=>{const c=document.createElement('canvas');c.width=528;c.height=792;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,528,792);ctx.fillStyle='black';ctx.font='bold 30px Arial';ctx.fillText('THURSDAY 3 DEC 2026',20,50);ctx.fillText('Reader transfer sample',20,100);const bytes=encodeBMP(528,792,ctx.getImageData(0,0,528,792).data);const dt=new DataTransfer();dt.items.add(new File([bytes],'3decmarketsum.bmp',{type:'image/bmp'}));const input=document.querySelector('[data-bmp]');input.files=dt.files;input.dispatchEvent(new Event('change'));};
+</script>

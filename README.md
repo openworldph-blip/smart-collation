@@ -1,4 +1,4 @@
-# Smart Collation — shared branch requests
+# Smart Collation â€” shared branch requests
 
 GitHub Pages serves the phone interface. A Google Apps Script web app authorizes every write and stores records in the private Google Sheet. Staff use branch passwords, with no Google or ChatGPT account required.
 
@@ -33,13 +33,13 @@ Use a new repository for this app. Do not push into `snoweephPORTA/ramen-hack-UB
 
 The currently connected GitHub account is `openworldph-blip`. The separate repository is https://github.com/openworldph-blip/smart-collation .
 
-Run the checks and build locally, then copy the verified dist output into docs/ and commit source and docs together to main. In Settings → Pages select Deploy from a branch, main, /docs. The optional workflow file is a future alternative and is not needed for branch publication. A relative Vite base supports project Pages paths.
+Run the checks and build locally, then copy the verified dist output into docs/ and commit source and docs together to main. In Settings â†’ Pages select Deploy from a branch, main, /docs. The optional workflow file is a future alternative and is not needed for branch publication. A relative Vite base supports project Pages paths.
 
 Only create the QR after GitHub reports the actual published URL and the live phone flow is verified. Encode that canonical URL, not an expected or temporary preview URL.
 
 ## Staff flow
 
-Choose a branch → branch password → choose tomorrow or a later Admin-open delivery date → checkbox / item / optional quantity → review → submit → submitted overview / Home.
+Choose a branch â†’ branch password â†’ choose tomorrow or a later Admin-open delivery date â†’ checkbox / item / optional quantity â†’ review â†’ submit â†’ submitted overview / Home.
 
 `Clear request` clears only the current branch/date draft, after confirmation. It never deletes submitted requests. `Nothing needed` records an explicit response. Optional quantities remain blank or preserve free text such as `1 tab`.
 
@@ -75,7 +75,7 @@ The release checker passes. All 38 local tests pass. Hosted public reads and rej
 
 ## November 22 update
 
-Status reads do not acquire the shared write lock. Each execution reads its head index once; immutable revisions are cached for five minutes. Snapshots return details for the selected delivery date only. Login reuses the salt from loaded metadata to avoid the extra challenge request. No password verifiers are exposed. A live three-request concurrent status check completed successfully in 3.6–4.1 seconds; real authenticated phone login still needs confirmation.
+Status reads do not acquire the shared write lock. Each execution reads its head index once; immutable revisions are cached for five minutes. Snapshots return details for the selected delivery date only. Login reuses the salt from loaded metadata to avoid the extra challenge request. No password verifiers are exposed. A live three-request concurrent status check completed successfully in 3.6â€“4.1 seconds; real authenticated phone login still needs confirmation.
 
 All future dates are open automatically; today and earlier dates remain blocked for new branch requests. Historical requests remain available through date selection.
 
@@ -83,10 +83,10 @@ Market Summary omits its unit column. The new 58 mm receipt uses source headings
 
 Admin request entry now has a searchable, alphabetically sorted master-item list.
 
-## X3 iPhone handoff
+## X3 BMP downloads
 
-The Admin BMP section has a Send to X3 action. It shares exactly one BMP file as sleep.bmp; normal downloads keep date-first filenames. The browser reports only a handoff, never a verified device update.
+The Shortcut handoff and Send to X3 control have been removed. Admin BMP pages offer the ordinary date-first download and a Save sleep.bmp download of the same bytes. Always check the selected delivery date in the preview first. Downloading does not upload to or verify the reader. The reader file manager may require manual removal of the previous image. No phone Shortcut is required.
 
-public/x3-setup.html explains the one-time Apple Shortcuts setup. The proposed Shortcut uploads multipart field file to http://192.168.4.1/upload?path=%2F&overwrite=1, downloads /sleep.bmp with a cache-busting query, and compares Base64 encodings before showing success. The destination is the single root sleep.bmp, which CrossPoint prioritizes over sleep directories. No delete endpoints are used.
+A reader-hosted replacement page requires compatible CrossPoint plugin support; do not assume it exists on older firmware. No purchasing records, Notes layout, QR, or BMP rendering changed.
 
-The iPhone Shortcut is not installed by this web update. Native Shortcut setup, local-network permission, the installed CrossPoint API, and the first transfer/read-back must be verified on the user's iPhone and reader. Unit tests cover file handoff, filename and byte preservation, unsupported sharing, cancellation, and rejected sharing; they do not prove a physical-device transfer.
+The optional reader-tools/sleep-image plugin runs on CrossPoint File Manager (mount files). Install /plugins/sleep-image/ using the public ZIP and x3-setup.html guide. It validates app BMP dimensions, previews original pixel bytes, requires date confirmation, uploads to root sleep.bmp with overwrite, and compares every downloaded byte before success. No delete endpoints. Tests cover byte preservation, root destination, mismatch, invalid BMP and network failure. First physical plugin installation and sleep display must be checked on the reader.
