@@ -14,10 +14,10 @@ export function receiptImages(state,lines,date,format='jpg',notes='',gymQR=null,
  function add(c){page.push(c);height+=c.rule?10:step;}
  function finish(){
   if(!page.length)return;const canvas=document.createElement('canvas');canvas.width=W;canvas.height=bmp?792:height+12;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle='black';ctx.textBaseline='top';let y=bmp&&pages.length===0?258:12;
+  const grayBands=[];const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle='black';ctx.textBaseline='top';let y=bmp&&pages.length===0?258:12;
   if(bmp&&pages.length===0)drawDogHeader(ctx,date,gymQR,puppies);
-  for(const c of page){if(c.rule){ctx.fillRect(margin,y+4,W-margin*2,2);y+=10;continue;}setFont(ctx,c);ctx.textAlign=c.center?'center':'left';ctx.fillText(c.text,c.center?W/2:margin+(bmp&&c.source?28:0),y);if(bmp&&c.source)drawPaw(ctx,margin,y+3,.8);if(c.source)ctx.fillRect(margin,y+heading+1,bmp?W-margin*2:Math.min(W-margin*2,ctx.measureText(c.text).width),1);if(bmp&&c.notesHeading)drawPaw(ctx,W-margin-22,y+3,.8);y+=step;}
-  pages.push({name:receiptFilename(date,format,pages.length),url:bmp?bmpDataURL(canvas):canvas.toDataURL('image/jpeg',.98)});page=[];height=16;
+  for(const c of page){if(c.rule){ctx.fillRect(margin,y+4,W-margin*2,2);y+=10;continue;}if(bmp&&(c.source||c.notesHeading)){const band={x:margin,y:y-4,width:W-margin*2,height:32};grayBands.push(band);ctx.fillStyle='#d3d3d3';ctx.fillRect(band.x,band.y,band.width,band.height);ctx.fillStyle='black';}setFont(ctx,c);ctx.textAlign=c.center?'center':'left';ctx.fillText(c.text,c.center?W/2:margin+(bmp&&c.source?28:0),y);if(bmp&&c.source)drawPaw(ctx,margin,y+3,.8);if(c.source)ctx.fillRect(margin,y+heading+1,bmp?W-margin*2:Math.min(W-margin*2,ctx.measureText(c.text).width),1);if(bmp&&c.notesHeading)drawPaw(ctx,W-margin-22,y+3,.8);y+=step;}
+  pages.push({name:receiptFilename(date,format,pages.length),url:bmp?bmpDataURL(canvas,{grayBands}):canvas.toDataURL('image/jpeg',.98)});page=[];height=16;
  }
  function repeat(c){for(const text of textLines(c))add({...c,text});}
  function nextPage(){finish();headers.forEach(repeat);if(inNotes)repeat({notesHeading:true,text:'NOTES (CONT.)'});else if(source)repeat({source:true,text:source.name.toUpperCase()});}
