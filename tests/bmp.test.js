@@ -33,7 +33,7 @@ test('compact X3 cards retain every item across columns and pages with readable 
  const all=pages.flatMap(p=>p.text);for(let i=0;i<120;i++)assert.equal(all.filter(c=>c.t==='Item'+String(i).padStart(3,'0')).length,1);
  assert(all.some(c=>c.x===99)&&all.some(c=>c.x===351),'both columns carry items');
  assert(all.some(c=>c.t.includes('(CONT.)')));assert.equal(JSON.stringify(lines),before);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY  /  7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(p.text.some(c=>c.t==='Crux sacra sit mihi lux.'));}
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(p.text.some(c=>c.t==='7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(!p.text.some(c=>/Crux sacra|Non draco|Vade retro|Sunt mala/.test(c.t)));}
  assert(pages.every(p=>p.text.filter(c=>c.t.includes('(CONT.)')).every(c=>c.color==='white')));
  }finally{restore();}
 });
@@ -44,17 +44,17 @@ test('Notes preserve paragraphs and long unbroken text across cards without affe
  const all=pages.flatMap(p=>p.text),z=all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join('');assert.equal(z,'Z'.repeat(2000));
  assert.equal(all.filter(c=>c.t==='First reminder').length,1);assert.equal(all.filter(c=>c.t==='Second reminder').length,1);
  assert(all.some(c=>c.t.startsWith('NOTES (CONT.)')));assert(all.filter(c=>c.t==='NOTES'||c.t.startsWith('NOTES (CONT.)')).every(c=>c.color==='white'));
- const page=pages.find(p=>p.text.some(c=>c.t==='First reminder')),first=page.text.find(c=>c.t==='First reminder'),second=page.text.find(c=>c.t==='Second reminder');assert.equal(second.y-first.y,70,'blank paragraph remains');
+ const page=pages.find(p=>p.text.some(c=>c.t==='First reminder')),first=page.text.find(c=>c.t==='First reminder'),second=page.text.find(c=>c.t==='Second reminder');assert.equal(second.y-first.y,60,'blank paragraph remains');
  assert.equal(JSON.stringify({seed,lines}),before);
  assert.equal(receiptImages(seed,lines,'2026-12-07','jpg',notes)[0].url,receiptImages(seed,lines,'2026-12-07','jpg')[0].url);
  pages.length=0;assert.equal(receiptImages(seed,[],'2026-12-07','bmp',' \n\t').length,0);
- receiptImages(seed,[],'2026-12-07','bmp','Notes without orders');assert(pages[0].text.some(c=>c.t==='Notes without'));
+ receiptImages(seed,[],'2026-12-07','bmp','Notes without orders');assert(pages[0].text.some(c=>c.t==='Notes without orders'));
  }finally{restore();}
 });
 test('puppies and medal replace the gym QR and appear only in BMP output',()=>{
  const pages=[],restore=recordingCanvas(pages),medal={width:156,height:162},puppies={width:230,height:62};try{
  receiptImages(seed,linesFor(60),'2026-12-07','bmp','',medal,puppies);
- assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[puppies,20,89,276,276*62/230],[medal,352,7,156,162]]);
+ assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[medal,20,14,140,146],[puppies,245,104,200,200*62/230]]);
  assert(pages.every(p=>p.text.some(c=>c.t==='09171559550')));
  assert.equal(receiptImages(seed,linesFor(2),'2026-12-07','jpg','',medal,puppies)[0].url,receiptImages(seed,linesFor(2),'2026-12-07','jpg')[0].url);
  }finally{restore();}
@@ -67,5 +67,17 @@ test('decimal quantities remain intact and right aligned while blank totals stay
  const qty=labels.filter(t=>t.align==='right');assert.deepEqual(qty.map(t=>t.t),['0.5','1.5','12','1000.5']);
  assert.equal(new Set(qty.map(t=>t.x)).size,1);
  const items=labels.filter(t=>/^Item/.test(t.t));assert(items.every(item=>item.x>qty[0].x));assert.equal(items.length,5);
+ }finally{restore();}
+});
+
+test('full-width Notes start below both source columns and the divider stops above them',()=>{
+ const pages=[],restore=recordingCanvas(pages);try{
+ const lines=linesFor(6);lines.slice(4).forEach(l=>l.sourceId=seed.sources[1].id);
+ receiptImages(seed,lines,'2026-12-08','bmp','Full width reminder\nSecond line');assert.equal(pages.length,1);
+ const p=pages[0],heading=p.text.find(t=>t.t==='NOTES'),body=p.text.find(t=>t.t==='Full width reminder');assert(heading&&body);
+ const items=p.text.filter(t=>/^Item/.test(t.t));assert(items.every(t=>t.y+26<heading.y));assert.equal(body.x,20);
+ assert(p.rects.some(r=>r.args[0]===20&&r.args[1]===heading.y-6&&r.args[2]===488&&r.color==='black'));
+ const divider=p.rects.find(r=>r.args[0]===264&&r.args[2]===1);assert(divider);assert(divider.args[1]+divider.args[3]<heading.y);
+ assert.equal(p.text.find(t=>t.t==='09171559550').align,'center');
  }finally{restore();}
 });
