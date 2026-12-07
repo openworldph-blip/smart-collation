@@ -93,3 +93,5 @@ BMP source and Notes headers now use solid black bands with white text and paw i
 
 ## Compact medal BMP layout
 The X3 BMP now uses two columns of source cards and Notes, a compact puppy/phone/date header, St Benedict medal artwork, and four Latin/English footer phrases. Gym QR upload/rendering has been removed and its obsolete local key is cleared when the BMP view opens. Notes keys are unchanged. Long source names, item names, quantities and Notes wrap; cards continue across columns/pages with repeated headings. Footer space is reserved on every page. BMP is still 528 x 792 uncompressed 24-bit with only black/white pixels. Ordinary receipt print/JPG, Market Summary, General Map, collation and purchasing records are unchanged.
+
+BMP quantity columns have a 48-pixel minimum, grow to fit ordinary decimal totals (up to 92 pixels), and right-align values. Long quantities still wrap safely, and item names use the remaining width. Decimal/blank quantity and pagination checks pass.

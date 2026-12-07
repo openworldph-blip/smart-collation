@@ -23,7 +23,7 @@ test('gray headers survive BMP encoding while text and QR pixels stay black and 
 
 function recordingCanvas(pages){
  const original=globalThis.document;
- globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
+ globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle,align:this.textAlign});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle,align:this.textAlign});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
  return ()=>{globalThis.document=original;};
 }
 const linesFor=n=>Array.from({length:n},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item'+String(i).padStart(3,'0'),quantity:i===0?'':'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
@@ -31,7 +31,7 @@ test('compact X3 cards retain every item across columns and pages with readable 
  const pages=[],restore=recordingCanvas(pages);try{
  const lines=linesFor(120),before=JSON.stringify(lines),images=receiptImages(seed,lines,'2026-12-07','bmp');assert(images.length>1);
  const all=pages.flatMap(p=>p.text);for(let i=0;i<120;i++)assert.equal(all.filter(c=>c.t==='Item'+String(i).padStart(3,'0')).length,1);
- assert(all.some(c=>c.x===75)&&all.some(c=>c.x===327),'both columns carry items');
+ assert(all.some(c=>c.x===99)&&all.some(c=>c.x===351),'both columns carry items');
  assert(all.some(c=>c.t.includes('(CONT.)')));assert.equal(JSON.stringify(lines),before);
  for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY  /  7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(p.text.some(c=>c.t==='Crux sacra sit mihi lux.'));}
  assert(pages.every(p=>p.text.filter(c=>c.t.includes('(CONT.)')).every(c=>c.color==='white')));
@@ -57,5 +57,15 @@ test('puppies and medal replace the gym QR and appear only in BMP output',()=>{
  assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[puppies,20,89,276,276*62/230],[medal,352,7,156,162]]);
  assert(pages.every(p=>p.text.some(c=>c.t==='09171559550')));
  assert.equal(receiptImages(seed,linesFor(2),'2026-12-07','jpg','',medal,puppies)[0].url,receiptImages(seed,linesFor(2),'2026-12-07','jpg')[0].url);
+ }finally{restore();}
+});
+
+test('decimal quantities remain intact and right aligned while blank totals stay blank',()=>{
+ const pages=[],restore=recordingCanvas(pages);try{
+ const lines=linesFor(5);['0.5','1.5','12','1000.5',''].forEach((q,i)=>lines[i].quantity=q);
+ receiptImages(seed,lines,'2026-12-08','bmp');const labels=pages.flatMap(p=>p.text);
+ const qty=labels.filter(t=>t.align==='right');assert.deepEqual(qty.map(t=>t.t),['0.5','1.5','12','1000.5']);
+ assert.equal(new Set(qty.map(t=>t.x)).size,1);
+ const items=labels.filter(t=>/^Item/.test(t.t));assert(items.every(item=>item.x>qty[0].x));assert.equal(items.length,5);
  }finally{restore();}
 });

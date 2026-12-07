@@ -39,7 +39,10 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
  if(!blocks.length)return [];
  newPage();
  for(const block of blocks){
-  let pending=block.rows.map(r=>({qty:block.notes?[]:wrapped(measure,r.qty,32,21,true),name:wrapped(measure,r.name,block.notes?212:171,21)}));
+  font(measure,21,true);
+  const qtyWidth=block.notes?0:Math.min(92,Math.max(48,...block.rows.map(r=>Math.ceil(measure.measureText(r.qty).width)+2)));
+  const itemOffset=qtyWidth+31;
+  let pending=block.rows.map(r=>({qty:block.notes?[]:wrapped(measure,r.qty,qtyWidth,21,true),name:wrapped(measure,r.name,block.notes?212:W-itemOffset-12,21)}));
   pending=pending.map(r=>({...r,name:r.name.length?r.name:['']}));
   let continued=false;
   while(pending.length){
@@ -59,7 +62,7 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
    const h=used+9;ctx.fillStyle='black';ctx.strokeStyle='black';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,W-1,h-1);ctx.fillRect(x,y,W,headHeight);ctx.fillStyle='white';
    heading.forEach((t,i)=>text(ctx,t,x+10,y+5+i*22,18,true));paw(ctx,x+W-28,y+9);
    ctx.fillStyle='black';let yy=y+headHeight+11;
-   for(const row of chosen){const count=Math.max(row.qty.length,row.name.length,1);if(!block.notes){ctx.fillRect(x+43,yy+2,1,count*STEP-4);row.qty.forEach((t,i)=>text(ctx,t,x+12,yy+i*STEP,21,true));}row.name.forEach((t,i)=>text(ctx,t,x+(block.notes?12:55),yy+i*STEP,21));yy+=count*STEP+9;}
+   for(const row of chosen){const count=Math.max(row.qty.length,row.name.length,1);if(!block.notes){ctx.fillRect(x+qtyWidth+19,yy+2,1,count*STEP-4);ctx.textAlign='right';row.qty.forEach((t,i)=>text(ctx,t,x+12+qtyWidth,yy+i*STEP,21,true));ctx.textAlign='left';}row.name.forEach((t,i)=>text(ctx,t,x+(block.notes?12:itemOffset),yy+i*STEP,21));yy+=count*STEP+9;}
    ys[col]=y+h+16;continued=true;
   }
  }
