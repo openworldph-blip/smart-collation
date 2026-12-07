@@ -21,55 +21,41 @@ test('gray headers survive BMP encoding while text and QR pixels stay black and 
  const view=new DataView(bytes.buffer);assert.equal(view.getUint16(28,true),24);assert.equal(view.getUint32(30,true),0);
 });
 
-test('BMP notes preserve breaks, wrap and paginate without changing JPGs or purchasing data',()=>{
- const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],rects=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect:(...r)=>rects.push(r),fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},getImageData(){pages.push({text,rects,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,rects});return canvas;}};
- try{
-  const lines=Array.from({length:20},(_,i)=>({branchId:seed.branches[0].id,itemId:'note-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
-  const before=JSON.stringify({seed,lines}),notes='First reminder\r\n\r\nSecond reminder\n'+'Z'.repeat(2000);
-  receiptImages(seed,lines,'2026-11-23','bmp',notes);
-  const start=pages.findIndex(p=>p.text.some(c=>c.t==='NOTES'));
-  assert.equal(start,1,'divider and heading move off a nearly full list page');
-  const p=pages[start],divider=p.rects.find(r=>r[2]===496&&r[3]===2),heading=p.text.find(c=>c.t==='NOTES'),first=p.text.find(c=>c.t==='First reminder'),second=p.text.find(c=>c.t==='Second reminder');
-  assert(divider);assert(divider[1]<heading.y&&heading.y<first.y);
-  assert.equal(heading.color,'white');assert.equal(first.color,'black');
-  assert(pages.flatMap(p=>p.text).filter(c=>c.t==='NOTES (CONT.)'||c.t===seed.sources[0].name.toUpperCase()).every(c=>c.color==='white'),'source and continuation labels remain white');
-  assert(p.rects.some(r=>r[0]===16&&r[1]===heading.y-4&&r[2]===496&&r[3]===32),'Notes has a full-width band');
-  assert.equal(first.y-heading.y,30);assert.equal(second.y-first.y,60,'blank line preserved');
-  const all=pages.flatMap(p=>p.text);assert.equal(all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join(''),'Z'.repeat(2000));
-  assert(pages.length>2);for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.every(c=>c.y+30<=792));}
-  assert(pages.slice(start+1).every(p=>p.text.some(c=>c.t==='NOTES (CONT.)')));
-  assert(pages.slice(start+1).every(p=>p.rects.some(r=>r[2]===496&&r[3]===32)),'continuation Notes headers have bands');
-  assert(!pages.slice(start+1).some(p=>p.text.some(c=>c.t===seed.sources[0].name.toUpperCase())));
-  const jpg=receiptImages(seed,lines,'2026-11-23','jpg',notes);
-  assert.deepEqual(jpg,receiptImages(seed,lines,'2026-11-23','jpg'));
-  assert.equal(JSON.stringify({seed,lines}),before);
-  pages.length=0;receiptImages(seed,lines,'2026-11-23','bmp',' \n\t');
-  assert(!pages.some(p=>p.rects.some(r=>r[2]===496&&r[3]===2)||p.text.some(c=>c.t.includes('NOTES'))));
-  pages.length=0;receiptImages(seed,[],'2026-11-23','bmp','Notes without orders');
-  assert(pages[0].text.some(c=>c.t==='Notes without orders'));
- }finally{globalThis.document=original;}
+function recordingCanvas(pages){
+ const original=globalThis.document;
+ globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
+ return ()=>{globalThis.document=original;};
+}
+const linesFor=n=>Array.from({length:n},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item'+String(i).padStart(3,'0'),quantity:i===0?'':'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
+test('compact X3 cards retain every item across columns and pages with readable continuation headers',()=>{
+ const pages=[],restore=recordingCanvas(pages);try{
+ const lines=linesFor(120),before=JSON.stringify(lines),images=receiptImages(seed,lines,'2026-12-07','bmp');assert(images.length>1);
+ const all=pages.flatMap(p=>p.text);for(let i=0;i<120;i++)assert.equal(all.filter(c=>c.t==='Item'+String(i).padStart(3,'0')).length,1);
+ assert(all.some(c=>c.x===75)&&all.some(c=>c.x===327),'both columns carry items');
+ assert(all.some(c=>c.t.includes('(CONT.)')));assert.equal(JSON.stringify(lines),before);
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY  /  7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(p.text.some(c=>c.t==='Crux sacra sit mihi lux.'));}
+ assert(pages.every(p=>p.text.filter(c=>c.t.includes('(CONT.)')).every(c=>c.color==='white')));
+ }finally{restore();}
 });
-test('X3 pages repeat date/source, fit screen and retain every item',()=>{
- const original=globalThis.document,pages=[];
- globalThis.document={createElement:()=>{const text=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},drawImage(){},measureText:t=>({width:String(t).length*12}),fillRect(){},fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},getImageData(){pages.push({text,w:canvas.width,h:canvas.height});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});return canvas;}};
- try{
- const lines=Array.from({length:80},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
- const images=receiptImages(seed,lines,'2026-11-23','bmp');assert(images.length>1);
- assert.equal(pages.flatMap(p=>p.text).filter(c=>/Item \d+$/.test(c.t)).length,80);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(!p.text.some(c=>c.t.includes('2026')));assert(!p.text.some(c=>c.t.includes('Del. Date')));assert(p.text.every(c=>c.y<760));}
- }finally{globalThis.document=original;}
+test('Notes preserve paragraphs and long unbroken text across cards without affecting JPG or records',()=>{
+ const pages=[],restore=recordingCanvas(pages);try{
+ const lines=linesFor(15),before=JSON.stringify({seed,lines}),notes='First reminder\r\n\r\nSecond reminder\n'+'Z'.repeat(2000);
+ receiptImages(seed,lines,'2026-12-07','bmp',notes);assert(pages.length>1);
+ const all=pages.flatMap(p=>p.text),z=all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join('');assert.equal(z,'Z'.repeat(2000));
+ assert.equal(all.filter(c=>c.t==='First reminder').length,1);assert.equal(all.filter(c=>c.t==='Second reminder').length,1);
+ assert(all.some(c=>c.t.startsWith('NOTES (CONT.)')));assert(all.filter(c=>c.t==='NOTES'||c.t.startsWith('NOTES (CONT.)')).every(c=>c.color==='white'));
+ const page=pages.find(p=>p.text.some(c=>c.t==='First reminder')),first=page.text.find(c=>c.t==='First reminder'),second=page.text.find(c=>c.t==='Second reminder');assert.equal(second.y-first.y,70,'blank paragraph remains');
+ assert.equal(JSON.stringify({seed,lines}),before);
+ assert.equal(receiptImages(seed,lines,'2026-12-07','jpg',notes)[0].url,receiptImages(seed,lines,'2026-12-07','jpg')[0].url);
+ pages.length=0;assert.equal(receiptImages(seed,[],'2026-12-07','bmp',' \n\t').length,0);
+ receiptImages(seed,[],'2026-12-07','bmp','Notes without orders');assert(pages[0].text.some(c=>c.t==='Notes without'));
+ }finally{restore();}
 });
-
-test('private gym QR occupies the first-page quiet zone and never enters JPGs',()=>{
- const original=globalThis.document,pages=[],qr={width:640,height:640},puppies={width:230,height:62};
- globalThis.document={createElement:()=>{const text=[],draws=[],canvas={width:0,height:0};canvas.getContext=()=>({save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},fillRect(){},measureText:t=>({width:String(t).length*12}),fillText:function(t,x,y){text.push({t,x,y,color:this.fillStyle});},drawImage:(...args)=>draws.push(args),getImageData(){pages.push({text,draws});return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}});canvas.toDataURL=()=>JSON.stringify({text,draws});return canvas;}};
- try{
-  const lines=Array.from({length:60},(_,i)=>({branchId:seed.branches[0].id,itemId:'qr-'+i,name:'Item '+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
-  const images=receiptImages(seed,lines,'2026-11-23','bmp','Reminder',qr,puppies);
-  assert(images.length>1);assert.deepEqual(pages[0].draws,[[puppies,18,105,248,248*62/230],[qr,288,18,212,212]]);
-  assert(!pages[0].text.some(c=>c.t==='PAWSITIVE PLANS'||c.t==='GYM CHECK-IN'||c.t.includes('Del. Date')));assert.equal(pages[0].text.find(c=>c.t.includes('Item ')).y,288);
-  assert(pages.slice(1).every(p=>!p.draws.length));
-  assert.deepEqual(receiptImages(seed,lines,'2026-11-23','jpg','',qr,puppies),receiptImages(seed,lines,'2026-11-23','jpg'));
- }finally{globalThis.document=original;}
+test('puppies and medal replace the gym QR and appear only in BMP output',()=>{
+ const pages=[],restore=recordingCanvas(pages),medal={width:156,height:162},puppies={width:230,height:62};try{
+ receiptImages(seed,linesFor(60),'2026-12-07','bmp','',medal,puppies);
+ assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[puppies,20,89,276,276*62/230],[medal,352,7,156,162]]);
+ assert(pages.every(p=>p.text.some(c=>c.t==='09171559550')));
+ assert.equal(receiptImages(seed,linesFor(2),'2026-12-07','jpg','',medal,puppies)[0].url,receiptImages(seed,linesFor(2),'2026-12-07','jpg')[0].url);
+ }finally{restore();}
 });
