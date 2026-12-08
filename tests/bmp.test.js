@@ -23,7 +23,7 @@ test('gray headers survive BMP encoding while text and QR pixels stay black and 
 
 function recordingCanvas(pages){
  const original=globalThis.document;
- globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle,align:this.textAlign});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle,align:this.textAlign});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
+ globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},transform(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle,align:this.textAlign});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle,align:this.textAlign});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
  return ()=>{globalThis.document=original;};
 }
 const linesFor=n=>Array.from({length:n},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item'+String(i).padStart(3,'0'),quantity:i===0?'':'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
@@ -33,7 +33,7 @@ test('compact X3 cards retain every item across columns and pages with readable 
  const all=pages.flatMap(p=>p.text);for(let i=0;i<120;i++)assert.equal(all.filter(c=>c.t==='Item'+String(i).padStart(3,'0')).length,1);
  assert(all.some(c=>c.x===99)&&all.some(c=>c.x===351),'both columns carry items');
  assert(all.some(c=>c.t.includes('(CONT.)')));assert.equal(JSON.stringify(lines),before);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY'));assert(p.text.some(c=>c.t==='7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(!p.text.some(c=>/Crux sacra|Non draco|Vade retro|Sunt mala/.test(c.t)));}
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MON · 7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(!p.text.some(c=>/Crux sacra|Non draco|Vade retro|Sunt mala/.test(c.t)));}
  assert(pages.every(p=>p.text.filter(c=>c.t.includes('(CONT.)')).every(c=>c.color==='white')));
  }finally{restore();}
 });
@@ -54,7 +54,7 @@ test('Notes preserve paragraphs and long unbroken text across cards without affe
 test('puppies and medal replace the gym QR and appear only in BMP output',()=>{
  const pages=[],restore=recordingCanvas(pages),medal={width:156,height:162},puppies={width:230,height:62};try{
  receiptImages(seed,linesFor(60),'2026-12-07','bmp','',medal,puppies);
- assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[medal,20,14,140,146],[puppies,245,104,200,200*62/230]]);
+ assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[medal,12,3,170,170],[puppies,245,126,200,200*62/230]]);
  assert(pages.every(p=>p.text.some(c=>c.t==='09171559550')));
  assert.equal(receiptImages(seed,linesFor(2),'2026-12-07','jpg','',medal,puppies)[0].url,receiptImages(seed,linesFor(2),'2026-12-07','jpg')[0].url);
  }finally{restore();}
@@ -79,5 +79,13 @@ test('full-width Notes start below both source columns and the divider stops abo
  assert(p.rects.some(r=>r.args[0]===20&&r.args[1]===heading.y-6&&r.args[2]===488&&r.color==='black'));
  const divider=p.rects.find(r=>r.args[0]===264&&r.args[2]===1);assert(divider);assert(divider.args[1]+divider.args[3]<heading.y);
  assert.equal(p.text.find(t=>t.t==='09171559550').align,'center');
+ }finally{restore();}
+});
+
+test('date banner includes its separator and fits long day/date combinations',()=>{
+ const pages=[],restore=recordingCanvas(pages);try{
+ receiptImages(seed,linesFor(1),'2026-12-31','bmp');
+ assert(pages[0].text.some(t=>t.t==='THURS · 31 DEC'));
+ assert(pages[0].text.some(t=>t.t==='09171559550'&&t.y===99));
  }finally{restore();}
 });

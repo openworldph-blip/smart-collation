@@ -98,3 +98,6 @@ BMP quantity columns have a 48-pixel minimum, grow to fit ordinary decimal total
 
 ## Minimal planner update
 X3 now uses simple black source bands without enclosing boxes or quantity divider marks. A thin central divider separates source columns; Notes span the full page width below both columns and continue on extra pages if needed. The date and smaller phone number are centered above the puppies on the right, with the medal on the left. All generated prayer text is removed. The medal asset now comes directly from the user reference instead of the older reduced BMP crop. Decimal quantity measurement, date-first filenames, Notes local persistence, 528 x 792 pure black/white BMP export and JPG/print reports are preserved.
+
+## Manga header update
+The approved X3 header uses the user's high-resolution medal, tightly cropped and displayed at 170 x 170 pixels. The single-line delivery date uses SUN/MON/TUES/WED/THURS/FRI/SAT with a middle-dot separator, large Lilita One lettering in a slanted outline panel, small contact number and hanging puppies whose paws overlap the divider. Export waits for the date font and artwork; errors prevent a fallback-font download. Source columns, full-width Notes, decimal quantity spacing, pagination, and purchasing logic are preserved. No standalone prayer text.
