@@ -5,6 +5,11 @@ const FONT='Trebuchet MS,Arial', W=236, STEP=26;
 function font(c,size,bold=false){c.font=`${bold?'bold ':''}${size}px ${FONT}`;}
 function wrapped(c,text,width,size,bold=false){font(c,size,bold);return wrapText(c,String(text),width);}
 function text(c,t,x,y,size,bold=false){font(c,size,bold);c.fillText(t,x,y);}
+function paw(c,x,y,color){
+ c.save();c.translate(x,y);c.scale(.8,.8);c.fillStyle=color;
+ c.fill(new Path2D('M1 5a2 3 0 1 0 4 0a2 3 0 1 0-4 0M7 2a2 3 0 1 0 4 0a2 3 0 1 0-4 0M13 3a2 3 0 1 0 4 0a2 3 0 1 0-4 0M18 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M5 15C5 10 9 8 12 8S20 12 19 16Q18 20 12 18Q5 21 5 15Z'));
+ c.restore();
+}
 export function x3Images(groups,date,notes,medal,puppies,filename){
  const measure=document.createElement('canvas').getContext('2d');
  const bottom=776,pages=[];
@@ -38,7 +43,7 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
   let continued=false;
   while(pending.length){
    let col=ys[0]<=ys[1]?0:1, y=ys[col];
-   const heading=wrapped(measure,block.title+(continued?' (CONT.)':''),W-20,17,true),headHeight=Math.max(29,heading.length*21+8);
+   const heading=wrapped(measure,block.title+(continued?' (CONT.)':''),W-44,17,true),headHeight=Math.max(29,heading.length*21+8);
    if(y+headHeight+13+STEP+9+9>bottom){finish();newPage();col=0;y=ys[0];}
    const x=col?272:20,chosen=[];let used=headHeight+13;
    while(pending.length){
@@ -52,6 +57,7 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
    }
    const h=used+2;ctx.fillStyle='black';ctx.fillRect(x,y,W,headHeight);ctx.fillStyle='white';
    heading.forEach((t,i)=>text(ctx,t,x+10,y+6+i*21,17,true));
+   paw(ctx,x+W-28,y+7,'white');
    ctx.fillStyle='black';let yy=y+headHeight+13;
    for(const row of chosen){const count=Math.max(row.qty.length,row.name.length,1);ctx.textAlign='right';row.qty.forEach((t,i)=>text(ctx,t,x+12+qtyWidth,yy+i*STEP,21,true));ctx.textAlign='left';row.name.forEach((t,i)=>text(ctx,t,x+itemOffset,yy+i*STEP,21));yy+=count*STEP+8;}
    ys[col]=y+h+16;listBottom=Math.max(listBottom,y+h);continued=true;
@@ -62,7 +68,7 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
   let y=Math.max(...ys),continued=false;
   while(lines.length){
    if(y+42+30>bottom){finish();newPage();y=192;}
-   ctx.fillStyle='white';ctx.strokeStyle='black';ctx.lineWidth=1.5;ctx.strokeRect(20,y,488,29);ctx.fillStyle='black';text(ctx,continued?'NOTES (CONT.)':'NOTES',30,y+6,17,true);y+=42;
+   ctx.fillStyle='white';ctx.strokeStyle='black';ctx.lineWidth=1.5;ctx.strokeRect(20,y,488,29);ctx.fillStyle='black';text(ctx,continued?'NOTES (CONT.)':'NOTES',30,y+6,17,true);paw(ctx,480,y+7,'black');y+=42;
    while(lines.length&&y+30<=bottom){text(ctx,lines.shift(),20,y,21);y+=30;}
    continued=true;
    if(lines.length){finish();newPage();y=192;}
