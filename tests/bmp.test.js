@@ -23,7 +23,7 @@ test('gray headers survive BMP encoding while text and QR pixels stay black and 
 
 function recordingCanvas(pages){
  const original=globalThis.document;
- globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},transform(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},strokeRect(){},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle,align:this.textAlign});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle,align:this.textAlign});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
+ globalThis.document={createElement:()=>{const canvas={width:0,height:0},record={text:[],rects:[],draws:[],w:0,h:0};const ctx={font:'21px Arial',fillStyle:'black',save(){},restore(){},translate(){},scale(){},transform(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},strokeRect(...args){record.rects.push({args,color:this.strokeStyle,stroke:true});},measureText(t){const size=Number(this.font.match(/(\d+)px/)?.[1]||21);return {width:String(t).length*size*.52};},fillRect(...args){record.rects.push({args,color:this.fillStyle,align:this.textAlign});},fillText(t,x,y){record.text.push({t,x,y,color:this.fillStyle,align:this.textAlign});},drawImage(...args){record.draws.push(args);},getImageData(){record.w=canvas.width;record.h=canvas.height;pages.push(record);return {data:new Uint8ClampedArray(canvas.width*canvas.height*4).fill(255)};}};canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify(record);return canvas;}};
  return ()=>{globalThis.document=original;};
 }
 const linesFor=n=>Array.from({length:n},(_,i)=>({branchId:seed.branches[0].id,itemId:'bmp-'+i,name:'Item'+String(i).padStart(3,'0'),quantity:i===0?'':'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
@@ -43,7 +43,7 @@ test('Notes preserve paragraphs and long unbroken text across cards without affe
  receiptImages(seed,lines,'2026-12-07','bmp',notes);assert(pages.length>1);
  const all=pages.flatMap(p=>p.text),z=all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join('');assert.equal(z,'Z'.repeat(2000));
  assert.equal(all.filter(c=>c.t==='First reminder').length,1);assert.equal(all.filter(c=>c.t==='Second reminder').length,1);
- assert(all.some(c=>c.t.startsWith('NOTES (CONT.)')));assert(all.filter(c=>c.t==='NOTES'||c.t.startsWith('NOTES (CONT.)')).every(c=>c.color==='white'));
+ assert(all.some(c=>c.t.startsWith('NOTES (CONT.)')));assert(all.filter(c=>c.t==='NOTES'||c.t.startsWith('NOTES (CONT.)')).every(c=>c.color==='black'));
  const page=pages.find(p=>p.text.some(c=>c.t==='First reminder')),first=page.text.find(c=>c.t==='First reminder'),second=page.text.find(c=>c.t==='Second reminder');assert.equal(second.y-first.y,60,'blank paragraph remains');
  assert.equal(JSON.stringify({seed,lines}),before);
  assert.equal(receiptImages(seed,lines,'2026-12-07','jpg',notes)[0].url,receiptImages(seed,lines,'2026-12-07','jpg')[0].url);

@@ -16,9 +16,6 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
   ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(197,24);ctx.lineTo(493,16);ctx.lineTo(501,27);ctx.lineTo(493,72);ctx.lineTo(198,81);ctx.lineTo(189,70);ctx.closePath();ctx.stroke();
   ctx.fillStyle='black';ctx.textAlign='center';const banner=`${['SUN','MON','TUES','WED','THURS','FRI','SAT'][d.getDay()]} · ${short}`;
   let bannerSize=39;ctx.font=`${bannerSize}px "Lilita One",Arial`;while(ctx.measureText(banner).width>280&&bannerSize>26){bannerSize--;ctx.font=`${bannerSize}px "Lilita One",Arial`;}ctx.save();ctx.translate(345,28);ctx.transform(1,-.025,-.10,1,0,0);ctx.fillText(banner,0,0);ctx.restore();ctx.textAlign='left';
-  function sparkle(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+3,y-3);ctx.lineTo(x+r,y);ctx.lineTo(x+3,y+3);ctx.lineTo(x,y+r);ctx.lineTo(x-3,y+3);ctx.lineTo(x-r,y);ctx.lineTo(x-3,y-3);ctx.closePath();ctx.fill();}
-  sparkle(204,114,9);sparkle(480,114,8);sparkle(465,100,4);ctx.lineWidth=1;
-  for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(223+i*5,109);ctx.lineTo(230+i*5,101);ctx.stroke();}
   ctx.textAlign='center';text(ctx,'09171559550',345,99,12);ctx.textAlign='left';ctx.fillRect(282,106,17,1);ctx.fillRect(391,106,17,1);
   if(medal){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(medal,12,3,170,170);}
   if(puppies){ctx.imageSmoothingEnabled=true;ctx.drawImage(puppies,245,126,200,200*62/230);}
@@ -65,7 +62,7 @@ export function x3Images(groups,date,notes,medal,puppies,filename){
   let y=Math.max(...ys),continued=false;
   while(lines.length){
    if(y+42+30>bottom){finish();newPage();y=192;}
-   ctx.fillStyle='black';ctx.fillRect(20,y,488,29);ctx.fillStyle='white';text(ctx,continued?'NOTES (CONT.)':'NOTES',30,y+6,17,true);ctx.fillStyle='black';y+=42;
+   ctx.fillStyle='white';ctx.strokeStyle='black';ctx.lineWidth=1.5;ctx.strokeRect(20,y,488,29);ctx.fillStyle='black';text(ctx,continued?'NOTES (CONT.)':'NOTES',30,y+6,17,true);y+=42;
    while(lines.length&&y+30<=bottom){text(ctx,lines.shift(),20,y,21);y+=30;}
    continued=true;
    if(lines.length){finish();newPage();y=192;}

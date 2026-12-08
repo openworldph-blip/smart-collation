@@ -101,3 +101,5 @@ X3 now uses simple black source bands without enclosing boxes or quantity divide
 
 ## Manga header update
 The approved X3 header uses the user's high-resolution medal, tightly cropped and displayed at 170 x 170 pixels. The single-line delivery date uses SUN/MON/TUES/WED/THURS/FRI/SAT with a middle-dot separator, large Lilita One lettering in a slanted outline panel, small contact number and hanging puppies whose paws overlap the divider. Export waits for the date font and artwork; errors prevent a fallback-font download. Source columns, full-width Notes, decimal quantity spacing, pagination, and purchasing logic are preserved. No standalone prayer text.
+
+The quest-sheet visual cleanup removes the extra sparkle/speed-line accents and uses an outlined Notes heading. Item rows have no checkbox bullets and keep the measured right-aligned quantity column. Header artwork, date typography, local Notes storage, totals and pagination are preserved.
