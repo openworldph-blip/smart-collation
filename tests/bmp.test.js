@@ -31,9 +31,9 @@ test('compact X3 cards retain every item across columns and pages with readable 
  const pages=[],restore=recordingCanvas(pages);try{
  const lines=linesFor(120),before=JSON.stringify(lines),images=receiptImages(seed,lines,'2026-12-07','bmp');assert(images.length>1);
  const all=pages.flatMap(p=>p.text);for(let i=0;i<120;i++)assert.equal(all.filter(c=>c.t==='Item'+String(i).padStart(3,'0')).length,1);
- assert(all.some(c=>c.x===99)&&all.some(c=>c.x===351),'both columns carry items');
+ assert(all.some(c=>c.x===76)&&all.some(c=>c.x===328),'both columns carry items');
  assert(all.some(c=>c.t.includes('(CONT.)')));assert.equal(JSON.stringify(lines),before);
- for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MON · 7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(!p.text.some(c=>/Crux sacra|Non draco|Vade retro|Sunt mala/.test(c.t)));}
+ for(const p of pages){assert.equal(p.w,528);assert.equal(p.h,792);assert(p.text.some(c=>c.t==='MONDAY')&&p.text.some(c=>c.t==='7 DEC'));assert(p.text.every(c=>c.y>=0&&c.y+13<=792));assert(!p.text.some(c=>/2026|If lost|gym QR/.test(c.t)));assert(!p.text.some(c=>/Crux sacra|Non draco|Vade retro|Sunt mala/.test(c.t)));}
  assert(pages.every(p=>p.text.filter(c=>c.t.includes('(CONT.)')).every(c=>c.color==='white')));
  }finally{restore();}
 });
@@ -44,18 +44,19 @@ test('Notes preserve paragraphs and long unbroken text across cards without affe
  const all=pages.flatMap(p=>p.text),z=all.filter(c=>/^Z+$/.test(c.t)).map(c=>c.t).join('');assert.equal(z,'Z'.repeat(2000));
  assert.equal(all.filter(c=>c.t==='First reminder').length,1);assert.equal(all.filter(c=>c.t==='Second reminder').length,1);
  assert(all.some(c=>c.t.startsWith('NOTES (CONT.)')));assert(all.filter(c=>c.t==='NOTES'||c.t.startsWith('NOTES (CONT.)')).every(c=>c.color==='black'));
- const page=pages.find(p=>p.text.some(c=>c.t==='First reminder')),first=page.text.find(c=>c.t==='First reminder'),second=page.text.find(c=>c.t==='Second reminder');assert.equal(second.y-first.y,60,'blank paragraph remains');
+
  assert.equal(JSON.stringify({seed,lines}),before);
  assert.equal(receiptImages(seed,lines,'2026-12-07','jpg',notes)[0].url,receiptImages(seed,lines,'2026-12-07','jpg')[0].url);
  pages.length=0;assert.equal(receiptImages(seed,[],'2026-12-07','bmp',' \n\t').length,0);
- receiptImages(seed,[],'2026-12-07','bmp','Notes without orders');assert(pages[0].text.some(c=>c.t==='Notes without orders'));
+ pages.length=0;receiptImages(seed,[],'2026-12-07','bmp','First reminder\n\nSecond reminder');assert.equal(pages[0].text.find(c=>c.t==='Second reminder').y-pages[0].text.find(c=>c.t==='First reminder').y,56,'blank paragraph remains');
+ pages.length=0;receiptImages(seed,[],'2026-12-07','bmp','Notes without orders');assert(pages[0].text.some(c=>c.t==='Notes without orders'));
  }finally{restore();}
 });
 test('puppies and medal replace the gym QR and appear only in BMP output',()=>{
  const pages=[],restore=recordingCanvas(pages),medal={width:156,height:162},puppies={width:230,height:62};try{
  receiptImages(seed,linesFor(60),'2026-12-07','bmp','',medal,puppies);
  assert(pages.length>1);for(const p of pages)assert.deepEqual(p.draws,[[medal,12,3,170,170],[puppies,245,126,200,200*62/230]]);
- assert(pages.every(p=>p.text.some(c=>c.t==='09171559550')));
+ assert(pages.every(p=>!p.text.some(c=>c.t==='09171559550')));
  assert.equal(receiptImages(seed,linesFor(2),'2026-12-07','jpg','',medal,puppies)[0].url,receiptImages(seed,linesFor(2),'2026-12-07','jpg')[0].url);
  }finally{restore();}
 });
@@ -78,14 +79,16 @@ test('full-width Notes start below both source columns and the divider stops abo
  const items=p.text.filter(t=>/^Item/.test(t.t));assert(items.every(t=>t.y+26<heading.y));assert.equal(body.x,20);
  assert(p.rects.some(r=>r.args[0]===20&&r.args[1]===heading.y-6&&r.args[2]===488&&r.color==='black'));
  const divider=p.rects.find(r=>r.args[0]===264&&r.args[2]===1);assert(divider);assert(divider.args[1]+divider.args[3]<heading.y);
- assert.equal(p.text.find(t=>t.t==='09171559550').align,'center');
+
  }finally{restore();}
 });
 
-test('date banner includes its separator and fits long day/date combinations',()=>{
+test('full day and smaller date are centered without a phone number',()=>{
  const pages=[],restore=recordingCanvas(pages);try{
  receiptImages(seed,linesFor(1),'2026-12-31','bmp');
- assert(pages[0].text.some(t=>t.t==='THURS · 31 DEC'));
- assert(pages[0].text.some(t=>t.t==='09171559550'&&t.y===99));
+ assert(pages[0].text.some(t=>t.t==='THURSDAY'&&t.align==='center'));
+ assert(pages[0].text.some(t=>t.t==='31 DEC'&&t.align==='center'&&t.y===79));
+ assert(!pages[0].text.some(t=>t.t==='09171559550'));
  }finally{restore();}
 });
+
