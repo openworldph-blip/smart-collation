@@ -47,25 +47,25 @@ export function renderReports(state,lines,date,onlyType){
   if(!groups.length){page.ctx.font='35px Arial';page.ctx.fillText('No draft items are assigned to the Market zone.',left,page.y);page.ctx.font='29px Arial';page.ctx.fillText('All selected items remain visible in the General Map.',left,page.y+65);}
  }
  if(onlyType!=='market'){
-  const panelIndex=0,panel=branches,count=Math.max(panel.length,1),left=100,bottom=2330,zw=100,bw=3208/count;
+  const panelIndex=0,panel=branches,count=Math.max(panel.length,1),left=100,bottom=2330,zw=175,bw=3133/count;
   let page=start('general',panelIndex);
-  function mapHeader(){page.ctx.font='bold 32px Arial';const height=Math.max(90,...panel.map(b=>wrapText(page.ctx,b.name.toUpperCase(),bw-24).length*41+28));cell(page.ctx,left,page.y,zw,height,'');panel.forEach((b,i)=>cell(page.ctx,left+zw+i*bw,page.y,bw,height,b.name.toUpperCase(),{bold:true,align:'center',size:32}));page.y+=height;}
+  function mapHeader(){page.ctx.font='bold 32px Arial';const height=Math.max(74,...panel.map(b=>wrapText(page.ctx,b.name.toUpperCase(),bw-24).length*41+28));cell(page.ctx,left,page.y,zw,height,'');panel.forEach((b,i)=>cell(page.ctx,left+zw+i*bw,page.y,bw,height,b.name.toUpperCase(),{bold:true,align:'center',size:32}));page.y+=height;}
   mapHeader();
   const zoneRows=[...sorted(state.zones),{id:'',name:'Needs classification'}];
   let any=false;
   for(const zone of zoneRows){
    const zoneLines=lines.filter(l=>(l.zoneId||'')===zone.id&&panel.some(b=>b.id===l.branchId));if(!zoneLines.length)continue;any=true;
-   const cells=panel.map(b=>{page.ctx.font='33px Arial';return zoneLines.filter(l=>l.branchId===b.id).flatMap(l=>wrapText(page.ctx,`•${l.shortName||l.name} ${l.quantity}${l.unit?' '+l.unit:''}`,bw-20));});
+   const cells=panel.map(b=>{page.ctx.font='40px Arial';return zoneLines.filter(l=>l.branchId===b.id).flatMap(l=>wrapText(page.ctx,`•${l.shortName||l.name} ${l.quantity}${l.unit?' '+l.unit:''}`,bw-20));});
    let offset=0;const maxLines=Math.max(...cells.map(c=>c.length));
    while(offset<maxLines){
-    page.ctx.font='bold 32px Arial';const minHeight=Math.max(160,Math.ceil(page.ctx.measureText(zone.name).width)+28);
+    page.ctx.font='bold 26px Arial';const zoneLabel=wrapText(page.ctx,zone.name,zw-16),minHeight=Math.max(66,zoneLabel.length*30+18);
     if(page.y+minHeight>bottom){page=start('general',panelIndex);mapHeader();}
     if(page.y+minHeight>bottom)throw Error('A purchasing zone name is too long for a readable A4 label. Shorten its display name.');
-    const capacity=Math.floor((bottom-page.y-30)/41),take=Math.min(maxLines-offset,capacity),height=Math.max(minHeight,take*41+30);
+    const capacity=Math.floor((bottom-page.y-20)/46),take=Math.min(maxLines-offset,capacity),height=Math.max(minHeight,take*46+20);
     const fill=zone.name.toLowerCase()==='abanao'?'#fff9e9':zone.name.toLowerCase()==='porta'?'#f0f8f8':'white';
     cell(page.ctx,left,page.y,zw,height,'',{fill});
-    page.ctx.save();page.ctx.translate(left+zw/2,page.y+height/2);page.ctx.rotate(-Math.PI/2);page.ctx.font='bold 32px Arial';page.ctx.textAlign='center';page.ctx.textBaseline='middle';page.ctx.fillText(zone.name,0,0);page.ctx.restore();page.ctx.textBaseline='top';
-    panel.forEach((b,i)=>{cell(page.ctx,left+zw+i*bw,page.y,bw,height,'',{fill});page.ctx.font='33px Arial';cells[i].slice(offset,offset+take).forEach((line,j)=>page.ctx.fillText(line,left+zw+i*bw+10,page.y+15+j*41));});
+    page.ctx.font='bold 26px Arial';zoneLabel.forEach((label,i)=>page.ctx.fillText(label,left+8,page.y+10+i*30));
+    panel.forEach((b,i)=>{cell(page.ctx,left+zw+i*bw,page.y,bw,height,'',{fill});page.ctx.font='40px Arial';cells[i].slice(offset,offset+take).forEach((line,j)=>page.ctx.fillText(line,left+zw+i*bw+10,page.y+10+j*46));});
     page.y+=height;offset+=take;if(offset<maxLines){page=start('general',panelIndex);mapHeader();}
    }
   }
@@ -76,3 +76,4 @@ export function renderReports(state,lines,date,onlyType){
   return {url:p.canvas.toDataURL('image/jpeg',.96),name:`${type==='market'?'Market_Summary':'General_Map'}_${date}_Page_${i+1}.jpg`};
  })]));
 }
+
