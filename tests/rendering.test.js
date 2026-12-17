@@ -23,3 +23,22 @@ test('long reports paginate, repeat date headers, and retain every item line',()
   }
  }finally{globalThis.document=original;}
 });
+
+test('six branches share one landscape General Map while Market Summary remains portrait',()=>{
+ const original=globalThis.document,canvases=[];
+ globalThis.document={createElement:()=>{
+  const texts=[],canvas={width:0,height:0};
+  const ctx={fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},save(){},restore(){},translate(){},rotate(){},measureText:s=>({width:String(s).length*17}),fillText:(text,x,y)=>texts.push({text,x,y})};
+  canvas.getContext=()=>ctx;canvas.toDataURL=()=>JSON.stringify({width:canvas.width,height:canvas.height,texts});canvases.push(canvas);return canvas;
+ }};
+ try{
+  const state={...seed,branches:[...seed.branches,{id:'new-branch',name:'New Branch',active:true,order:99}]};
+  const lines=state.branches.map((b,i)=>({branchId:b.id,itemId:'test-'+i,name:'Item'+i,quantity:'2',unit:'',zoneId:marketZone(seed).id,sourceId:seed.sources[0].id}));
+  const result=renderReports(state,lines,'2026-12-17');assert.equal(result.general.length,1);
+  const page=JSON.parse(result.general[0].url);assert.equal(page.width,3508);assert.equal(page.height,2480);
+  for(const branch of state.branches)assert(page.texts.some(t=>t.text===branch.name.toUpperCase()));
+  for(let i=0;i<lines.length;i++)assert(page.texts.some(t=>t.text==='•Item'+i+' 2'));
+  assert(page.texts.every(t=>t.x>=0&&t.x<3508&&t.y>=0&&t.y<2480));
+  for(const image of result.market){const p=JSON.parse(image.url);assert.equal(p.width,2480);assert.equal(p.height,3508);}
+ }finally{globalThis.document=original;}
+});

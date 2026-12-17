@@ -16,9 +16,10 @@ export function renderReports(state,lines,date,onlyType){
  const panels=[];for(let i=0;i<branches.length;i+=5)panels.push(branches.slice(i,i+5));if(!panels.length)panels.push([]);
  const fullDate=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date(date+'T12:00:00+08:00')).toUpperCase();
  function start(type,panelIndex){
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle='black';ctx.textBaseline='top';
-  ctx.font='bold 40px Arial';ctx.fillText('REQUEST FOR: '+fullDate,left,80);
-  ctx.strokeStyle='black';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,145);ctx.lineTo(right,145);ctx.stroke();
+  const landscape=type==='general',width=landscape?3508:W,height=landscape?2480:H,margin=landscape?100:left;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,width,height);ctx.fillStyle='black';ctx.textBaseline='top';
+  ctx.font='bold 40px Arial';ctx.fillText('REQUEST FOR: '+fullDate,margin,80);
+  ctx.strokeStyle='black';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin,145);ctx.lineTo(width-margin,145);ctx.stroke();
   const page={canvas,ctx,y:180};pages[type].push(page);return page;
  }
  function cell(ctx,x,y,w,h,text,{bold=false,align='left',fill='white',size=33}={}){
@@ -45,8 +46,8 @@ export function renderReports(state,lines,date,onlyType){
   }
   if(!groups.length){page.ctx.font='35px Arial';page.ctx.fillText('No draft items are assigned to the Market zone.',left,page.y);page.ctx.font='29px Arial';page.ctx.fillText('All selected items remain visible in the General Map.',left,page.y+65);}
  }
- if(onlyType!=='market')for(let panelIndex=0;panelIndex<panels.length;panelIndex++){
-  const panel=panels[panelIndex],count=Math.max(panel.length,1),zw=100,bw=2140/count;
+ if(onlyType!=='market'){
+  const panelIndex=0,panel=branches,count=Math.max(panel.length,1),left=100,bottom=2330,zw=100,bw=3208/count;
   let page=start('general',panelIndex);
   function mapHeader(){page.ctx.font='bold 32px Arial';const height=Math.max(90,...panel.map(b=>wrapText(page.ctx,b.name.toUpperCase(),bw-24).length*41+28));cell(page.ctx,left,page.y,zw,height,'');panel.forEach((b,i)=>cell(page.ctx,left+zw+i*bw,page.y,bw,height,b.name.toUpperCase(),{bold:true,align:'center',size:32}));page.y+=height;}
   mapHeader();
@@ -71,7 +72,7 @@ export function renderReports(state,lines,date,onlyType){
   if(!any){page.ctx.font='35px Arial';page.ctx.fillText('No selected draft items for these branches yet.',left,page.y+35);}
  }
  return Object.fromEntries(Object.entries(pages).map(([type,rows])=>[type,rows.map((p,i)=>{
-  if(rows.length>1){p.ctx.font='26px Arial';p.ctx.fillStyle='black';p.ctx.fillText(`Page ${i+1} / ${rows.length}`,2110,3400);}
+  if(rows.length>1){p.ctx.font='26px Arial';p.ctx.fillStyle='black';p.ctx.fillText(`Page ${i+1} / ${rows.length}`,p.canvas.width-370,p.canvas.height-108);}
   return {url:p.canvas.toDataURL('image/jpeg',.96),name:`${type==='market'?'Market_Summary':'General_Map'}_${date}_Page_${i+1}.jpg`};
  })]));
 }
